@@ -1,59 +1,50 @@
-# <Project Name>
+# DSPi
 
 ## Overview
 
-<!-- One to three paragraphs describing the project's purpose, target domain, and distinguishing characteristics. If detailed specs live under docs/, reference them with @docs/<file>.md. -->
+DSPi is a zero-telemetry, model-neutral Pi coding agent package (`pi-package`) that brings DeepSeek Harness (DSH) workflows—Plan Mode, Sandbox Guardrails, Creator Mode, Background Jobs, Subagent delegation, and TUI status/widgets—into Pi's terminal interface.
 
 ## Project Structure
 
-<!-- Directory layout with the role of each. Make explicit the boundary between source code, documentation, and generated artifacts. -->
-
 ```
-src/         # ...
-docs/        # ...
-tests/       # ...
+src/         # Pure domain logic (state, sandbox, prompt-composer, jobs, subagent)
+extensions/  # Pi ExtensionAPI adapter (extensions/dspi.ts)
+skills/      # Agent Skills (dspi-plan, dspi-creator)
+prompts/     # Slash prompt templates (plan-task, create-plugin, dsh-review)
+themes/      # Pi TUI themes (dspi-dark.json)
+tests/       # Node native test runner suites (node --test tests/*.test.ts)
+docs/        # Project protocols
 ```
 
 ## Development Setup
 
-<!-- Required toolchain pins, bootstrap commands, external dependencies (DB, MCP servers). -->
-
 ```bash
-# example
-cargo install ...
-
-# Pre-push hook (format / lint / clippy).
-cp git-hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+# Node.js >= 22.18.0 (native TypeScript execution)
+git config core.hooksPath git-hooks
 ```
 
 ## Build & Test
 
-<!-- Canonical verification commands. Must be runnable without prior setup so agents can self-verify. -->
-
 ```bash
-cargo build --workspace
-cargo test  --workspace
+node --test tests/*.test.ts
 ```
 
 ## Development Principles
 
-<!-- Project-specific additions only. Do not restate the common rules below. Examples:
-- "All features touching target-adjacent columns must be registered in LEAK_FEATURES."
-- "Public API changes require an ADR in docs/decisions/." -->
+- Keep `package.json` free of runtime `dependencies`; Pi core packages (`@earendil-works/pi-*`, `typebox`) belong in `peerDependencies` only.
+- Keep domain logic in `src/` pure and testable without the Pi runtime; keep `extensions/dspi.ts` as a thin adapter.
+- Enforce default-deny in Plan Mode and `read-only` sandbox, and never auto-approve plans when `ctx.hasUI` is `false`.
 
 ## Architectural Boundaries
 
-<!-- Structural invariants that, if violated, break the design. Examples:
-- "core crate stays domain-agnostic."
-- "Generated code under gen/ is never hand-edited."
-- "Layer X must not depend on layer Y." -->
+- `src/` must never import `@earendil-works/pi-coding-agent` at runtime.
+- No telemetry, analytics, or DeepSeek-specific network endpoints may be added.
 
 ## Prohibitions
 
-<!-- Numbered list of "do not" rules, written so each is verifiable. Do not duplicate the common prohibitions below. -->
-
-1. ...
-2. ...
+1. Never send telemetry or phone-home requests to DeepSeek or third-party collectors.
+2. Never hardcode DeepSeek API credentials or force a specific model provider.
+3. Never auto-approve `exit_plan_mode` in non-interactive (`hasUI: false`) mode.
 
 ## Git Conventions
 
