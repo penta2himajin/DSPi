@@ -1,6 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { JobManager } from "../src/jobs.ts";
-import { composeSystemPrompt } from "../src/prompt-composer.ts";
+import { composeDspiSection } from "../src/prompt-composer.ts";
 import { evaluateToolPolicy } from "../src/sandbox.ts";
 import {
   DEFAULT_HARNESS_STATE,
@@ -150,8 +150,9 @@ export default function dspiExtension(pi: ExtensionAPI): void {
   pi.on("before_agent_start", (event, ctx) => {
     activeCtx = ctx;
     renderUI(ctx);
-    const systemPrompt = composeSystemPrompt(event.systemPrompt, { state });
-    return { systemPrompt };
+    // Write a section instead of returning `systemPrompt`: a returned prompt force-replaces
+    // sections other extensions add and defeats Pi's section diffing (prompt cache).
+    event.systemPromptOptions.sections.dspi = composeDspiSection({ state });
   });
 
   pi.on("tool_call", async (event, ctx) => {
