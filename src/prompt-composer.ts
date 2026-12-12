@@ -4,7 +4,8 @@ export interface PromptComposerInput {
   state: HarnessState;
 }
 
-export function composeSystemPrompt(basePrompt: string, input: PromptComposerInput): string {
+/** The DSPi section of the system prompt; Pi wraps it as `<dspi>` and diffs it against the previous turn. */
+export function composeDspiSection(input: PromptComposerInput): string {
   const { state } = input;
   const sections: string[] = [];
 
@@ -60,6 +61,5 @@ export function composeSystemPrompt(basePrompt: string, input: PromptComposerInp
     sections.push(planLines.join("\n"));
   }
 
-  const trimmedBase = basePrompt.trimEnd();
-  return `${trimmedBase}\n\n${sections.join("\n\n")}\n`;
+  return sections.join("\n\n");
 }

@@ -99,10 +99,17 @@ describe("dspi extension integration", () => {
     const blocked = await toolCallHandler({ toolName: "write", input: { path: "src/x.ts" } }, ctx);
     assert.equal(blocked?.block, true);
 
-    // before_agent_start should inject PLAN MODE instructions
+    // before_agent_start should inject PLAN MODE instructions as the `dspi` section,
+    // keeping sections added by other extensions and never force-replacing the prompt.
     const beforeAgent = handlers.get("before_agent_start")![0];
-    const promptRes = await beforeAgent({ systemPrompt: "Base prompt" }, ctx);
-    assert.ok(promptRes?.systemPrompt.includes("PLAN MODE"));
+    const promptEvent = {
+      systemPrompt: "Base prompt",
+      systemPromptOptions: { sections: { other: "kept" } as Record<string, string> },
+    };
+    const promptRes = await beforeAgent(promptEvent, ctx);
+    assert.equal(promptRes?.systemPrompt, undefined);
+    assert.ok(promptEvent.systemPromptOptions.sections.dspi.includes("PLAN MODE"));
+    assert.equal(promptEvent.systemPromptOptions.sections.other, "kept");
 
     // Approve plan via exit_plan_mode tool
     const exitPlanTool = tools.get("exit_plan_mode");
